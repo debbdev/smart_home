@@ -1,0 +1,127 @@
+{% extends "base.html" %} {% block title %}Dashboard{% endblock %} {% block
+content %}
+<div class="mb-8 flex justify-between items-center">
+  <h1 class="text-4xl font-bold text-gray-800">My Devices</h1>
+  <a
+    href="{{ url_for('app_blueprint.add_device') }}"
+    class="bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition"
+  >
+    <i class="fas fa-plus mr-2"></i>Add Device
+  </a>
+</div>
+
+{% if devices %}
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+  {% for device in devices %}
+  <div class="bg-white rounded-lg shadow-lg p-6 hover:shadow-xl transition">
+    <div class="flex justify-between items-start mb-4">
+      <div>
+        <h3 class="text-xl font-bold text-gray-800">{{ device.name }}</h3>
+        <span
+          class="inline-block px-3 py-1 rounded-full text-sm font-semibold mt-2 {% if device.device_type == 'samsung' %}bg-blue-100 text-blue-800 {% elif device.device_type == 'lg' %}bg-red-100 text-red-800 {% elif device.device_type == 'sony' %}bg-purple-100 text-purple-800 {% else %}bg-green-100 text-green-800{% endif %}"
+        >
+          {{ device.device_type|upper }}
+        </span>
+      </div>
+      <form
+        method="POST"
+        action="{{ url_for('app_blueprint.delete_device', device_id=device.id) }}"
+        onsubmit="return confirm('Are you sure?')"
+      >
+        <button type="submit" class="text-red-500 hover:text-red-700">
+          <i class="fas fa-trash"></i>
+        </button>
+      </form>
+    </div>
+
+    <div class="text-sm text-gray-600 mb-4">
+      <p>
+        <i class="fas fa-network-wired mr-2"></i>{{ device.ip_address }}:{{
+        device.port }}
+      </p>
+      {% if device.last_activity %}
+      <p class="mt-1">
+        <i class="fas fa-clock mr-2"></i>Last active: {{
+        device.last_activity.strftime('%Y-%m-%d %H:%M') }}
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="grid grid-cols-3 gap-2">
+      <button
+        onclick="sendCommand(JSON.parse('{{ device.id|tojson|safe }}'), 'power')"
+        class="bg-red-500 hover:bg-red-600 text-white py-2 px-3 rounded transition text-sm"
+      >
+        <i class="fas fa-power-off"></i>
+      </button>
+      <button
+        onclick="sendCommand(JSON.parse('{{ device.id|tojson|safe }}'), 'volume_up')"
+        class="bg-green-500 hover:bg-green-600 text-white py-2 px-3 rounded transition text-sm"
+      >
+        <i class="fas fa-volume-up"></i>
+      </button>
+      <button
+        onclick="sendCommand(JSON.parse('{{ device.id|tojson|safe }}'), 'volume_down')"
+        class="bg-yellow-500 hover:bg-yellow-600 text-white py-2 px-3 rounded transition text-sm"
+      >
+        <i class="fas fa-volume-down"></i>
+      </button>
+      <button
+        onclick="sendCommand(JSON.parse('{{ device.id|tojson|safe }}'), 'mute')"
+        class="bg-gray-500 hover:bg-gray-600 text-white py-2 px-3 rounded transition text-sm"
+      >
+        <i class="fas fa-volume-mute"></i>
+      </button>
+      <button
+        onclick="sendCommand(JSON.parse('{{ device.id|tojson|safe }}'), 'channel_up')"
+        class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-3 rounded transition text-sm"
+      >
+        <i class="fas fa-chevron-up"></i>
+      </button>
+      <button
+        onclick="sendCommand(JSON.parse('{{ device.id|tojson|safe }}'), 'channel_down')"
+        class="bg-indigo-500 hover:bg-indigo-600 text-white py-2 px-3 rounded transition text-sm"
+      >
+        <i class="fas fa-chevron-down"></i>
+      </button>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-16">
+  <i class="fas fa-tv text-gray-300 text-6xl mb-4"></i>
+  <p class="text-xl text-gray-600">No devices added yet.</p>
+  <a
+    href="{{ url_for('app_blueprint.add_device') }}"
+    class="inline-block mt-4 bg-indigo-600 text-white px-6 py-3 rounded-lg hover:bg-indigo-700 transition"
+  >
+    Add Your First Device
+  </a>
+</div>
+{% endif %}
+
+<script>
+  async function sendCommand(deviceId, command) {
+    try {
+      const response = await fetch(`/device/${deviceId}/control`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ command: command }),
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        alert("Command sent successfully!");
+      } else {
+        alert("Failed to send command. Please check device connection.");
+      }
+    } catch (error) {
+      alert("Error: " + error.message);
+    }
+  }
+</script>
+{% endblock %}
